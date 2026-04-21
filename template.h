@@ -69,7 +69,20 @@ inline void mergeBlock(MemoryBlock* block){
  * @return 指向分配内存块的指针（如果内存不足,返回nullptr）
  */
 inline MemoryBlock* allocate(int size){
-    // TODO 请自行实现内存分配的逻辑
+    if (size <= 0) return nullptr;
+    MemoryBlock* cur = head;
+    while (cur) {
+        if (cur->is_free && cur->size >= size) {
+            // Try to split if there is enough space for a header and remaining data
+            if (cur->size >= size + (int)sizeof(MemoryBlock)) {
+                splitBlock(cur, (size_t)size);
+            }
+            // mark allocated
+            cur->is_free = false;
+            return cur;
+        }
+        cur = cur->next;
+    }
     return nullptr;
 }
 
@@ -78,7 +91,12 @@ inline MemoryBlock* allocate(int size){
  * @param ptr 指向要释放的内存块的指针
  */
 inline void deallocate(MemoryBlock* ptr){
-    // TODO 请自行实现内存分配的逻辑
+    if (ptr == nullptr) return;
+    ptr->is_free = true;
+    // merge forward only if next exists and is free
+    if (ptr->next && ptr->next->is_free) {
+        mergeBlock(ptr);
+    }
 }
 /**
  * @brief 重置内存管理器，初始化内存块链表。如果你在实现中使用了额外的全局变量，请在此函数中进行初始化。
